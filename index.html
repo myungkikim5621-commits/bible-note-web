@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f8f5ee" />
+  <title>성경노트</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="성경노트" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="stylesheet" href="web.css" />
+</head>
+<body>
+<div id="appShell">
+  <header class="topbar">
+    <button id="backBtn" class="icon-btn hidden topbar-left" aria-label="뒤로"><span class="hw-ico" data-icon="back"></span></button>
+    <button id="currentRefBtn" class="current-ref-btn topbar-left" aria-label="장절 이동">
+      <span id="topRefText">창 1:1</span>
+    </button>
+    <div id="translationLabel" class="translation-label">개역한글</div>
+    <div id="screenTitle" class="screen-title hidden"></div>
+    <button id="settingsBtn" class="icon-btn menu-btn topbar-right" aria-label="메뉴"><span class="hw-ico" data-icon="vmore"></span></button>
+  </header>
+
+  <main id="mainArea">
+    <section id="readerView" class="view">
+      <div id="groupSticky" class="group-sticky hidden" aria-live="polite"></div>
+      <div id="readerStatus" class="reader-status"></div>
+      <div id="verses"></div>
+    </section>
+
+    <section id="searchView" class="view hidden">
+      <div class="search-head">
+        <input id="searchInput" class="search-input" type="search" placeholder="본문이나 필기 내용을 검색" autocomplete="off" />
+        <div class="segmented" role="tablist" aria-label="검색 범위">
+          <button class="seg active" data-scope="all">모두</button>
+          <button class="seg" data-scope="bible">본문</button>
+          <button class="seg" data-scope="notes">필기</button>
+        </div>
+        <div id="searchMeta" class="search-meta"></div>
+      </div>
+      <div id="searchResults" class="search-results"></div>
+    </section>
+
+    <section id="settingsView" class="view hidden settings-view">
+      <h2>설정</h2>
+      <div class="setting-card">
+        <label>본문 글자 크기 <output id="bodyFontOut"></output></label>
+        <input id="bodyFontRange" type="range" min="16" max="26" step="1" />
+        <label>필기 글자 크기 <output id="noteFontOut"></output></label>
+        <input id="noteFontRange" type="range" min="6" max="24" step="1" />
+      </div>
+
+      <div class="setting-card">
+        <div class="setting-title">화면</div>
+        <div class="segmented theme-seg">
+          <button class="theme-btn" data-theme="system">시스템</button>
+          <button class="theme-btn" data-theme="light">라이트</button>
+          <button class="theme-btn" data-theme="dark">다크</button>
+        </div>
+      </div>
+
+      <div class="setting-card">
+        <div class="setting-title">조작</div>
+        <label class="toggle-row" for="swipeWhileEditingToggle">
+          <span class="toggle-copy"><span class="toggle-name">필기 중 스와이프 장 이동</span><span class="toggle-desc">끄면 필기 입력 중 장 이동 스와이프를 막습니다.</span></span>
+          <span class="switch-control"><input id="swipeWhileEditingToggle" type="checkbox" /><span class="switch-track" aria-hidden="true"></span></span>
+        </label>
+        <label class="toggle-row" for="fingerDrawingToggle">
+          <span class="toggle-copy"><span class="toggle-name">손가락으로 손필기</span><span class="toggle-desc">켜면 손필기 이동 잠금 상태에서 손가락 한 개로도 쓸 수 있습니다. 기본은 펜 전용입니다.</span></span>
+          <span class="switch-control"><input id="fingerDrawingToggle" type="checkbox" /><span class="switch-track" aria-hidden="true"></span></span>
+        </label>
+        <label class="toggle-row" for="handwritingPageSwipeToggle">
+          <span class="toggle-copy"><span class="toggle-name">손필기 페이지 스와이프</span><span class="toggle-desc">1배율에서 손가락으로 좌우 스와이프하면 이미 만든 페이지 사이를 이동합니다. 새 페이지는 + 페이지로만 추가됩니다.</span></span>
+          <span class="switch-control"><input id="handwritingPageSwipeToggle" type="checkbox" /><span class="switch-track" aria-hidden="true"></span></span>
+        </label>
+      </div>
+
+      <div class="setting-card">
+        <div class="setting-title">손필기 줄노트</div>
+        <p class="setting-desc">숫자는 한 페이지 전체를 몇 줄 간격으로 나눌지만 정합니다. 본문에서는 실제로 쓴 높이만 자동으로 잘라 보여줍니다.</p>
+        <div class="hw-line-count-settings">
+          <label><span>촘촘</span><input id="hwLinesDense" type="number" inputmode="numeric" min="12" max="60" step="1" /><span>줄</span></label>
+          <label><span>보통</span><input id="hwLinesNormal" type="number" inputmode="numeric" min="10" max="50" step="1" /><span>줄</span></label>
+          <label><span>넓게</span><input id="hwLinesWide" type="number" inputmode="numeric" min="8" max="40" step="1" /><span>줄</span></label>
+        </div>
+      </div>
+
+      <div class="setting-card">
+        <div class="setting-title">필기 기본 배열</div>
+        <p class="setting-desc">수동으로 길게 눌러 순서를 바꾼 구절은 그 순서를 우선 유지합니다. 참조는 항상 필기 아래에 표시됩니다.</p>
+        <div class="segmented note-sort-seg" role="group" aria-label="필기 기본 배열">
+          <button class="note-sort-btn active" data-mode="type">손필기 · 타이핑별</button>
+          <button class="note-sort-btn" data-mode="created">작성한 순서대로</button>
+        </div>
+      </div>
+
+      <div class="setting-card">
+        <div class="setting-title">말씀 묶음</div>
+        <label>말씀 제목 글자 크기 <output id="groupTitleFontOut"></output></label>
+        <input id="groupTitleFontRange" type="range" min="10" max="22" step="1" />
+        <label>말씀 묶음 표시 크기 <output id="groupDisplayScaleOut"></output></label>
+        <input id="groupDisplayScaleRange" type="range" min="75" max="130" step="5" />
+        <label class="toggle-row group-visible-toggle" for="passageGroupsToggle">
+          <span class="toggle-copy"><span class="toggle-name">본문에 묶음 표시</span><span class="toggle-desc">범위 제목, 색상 세로선과 상단 고정 표시를 보이거나 숨깁니다.</span></span>
+          <span class="switch-control"><input id="passageGroupsToggle" type="checkbox" checked /><span class="switch-track" aria-hidden="true"></span></span>
+        </label>
+      </div>
+
+      <div class="setting-card">
+        <div class="setting-title">백업</div>
+        <p class="setting-desc">성경 본문은 제외하고 필기·참조·말씀 묶음·설정만 백업합니다.</p>
+        <div class="setting-actions">
+          <button id="exportBtn" class="primary-btn">백업 내보내기</button>
+          <button id="importBtn" class="secondary-btn">백업 불러오기</button>
+          <input id="importFile" type="file" accept="application/json,.json" hidden />
+        </div>
+      </div>
+
+      <div class="setting-card">
+        <div class="setting-title">성경 본문</div>
+        <p id="bibleInfo" class="setting-desc"></p>
+        <button id="reloadBibleBtn" class="secondary-btn">내장 본문 다시 검증</button>
+      </div>
+
+      <div class="setting-card about-card">
+        <div class="setting-title">표기</div>
+        <p class="setting-desc">성경전서 개역한글판 · 저작자 표기: 대한성서공회. 본문은 읽기 전용이며 필기 데이터와 분리 저장됩니다.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer id="readerFooter" class="reader-footer">
+    <button id="prevHistoryBtn" class="history-btn" aria-label="이전 위치"><span class="hw-ico" data-icon="chevL"></span><span>이전 위치</span></button>
+    <button id="footerSearchBtn" class="footer-search-btn" aria-label="본문·필기 검색"><span class="footer-search-icon hw-ico" data-icon="search" aria-hidden="true"></span><span class="footer-search-label">본문·필기 검색</span></button>
+    <button id="nextHistoryBtn" class="history-btn" aria-label="다음 위치"><span>다음 위치</span><span class="hw-ico" data-icon="chevR"></span></button>
+  </footer>
+</div>
+
+<div id="pickerModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+  <div class="modal-sheet picker-sheet">
+    <div class="modal-head compact-head">
+      <button id="pickerCancel" class="text-btn">취소</button>
+      <strong id="pickerTitle">장절 이동</strong>
+      <span></span>
+    </div>
+
+    <div class="direct-ref-block">
+      <div class="direct-ref-row">
+        <input id="pickerRefInput" class="picker-ref-input" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="장절 직접 입력" />
+        <button id="pickerRefGo" class="primary-btn compact">이동</button>
+      </div>
+    </div>
+
+    <div class="picker-divider"><span>또는 책 · 장 · 절 선택</span></div>
+    <div class="picker-grid">
+      <div class="picker-col-wrap"><div class="picker-label">책</div><select id="bookPicker" class="picker-col" size="8"></select></div>
+      <div class="picker-col-wrap"><div class="picker-label">장</div><select id="chapterPicker" class="picker-col" size="8"></select></div>
+      <div class="picker-col-wrap"><div class="picker-label">절</div><select id="versePicker" class="picker-col" size="8"></select></div>
+    </div>
+  </div>
+</div>
+
+
+<div id="topMenu" class="popover top-menu hidden">
+  <button id="topMenuToggleNotes">필기 펼치기</button>
+  <button id="topMenuAddGroup">말씀 묶음 추가</button>
+  <button id="topMenuManageGroups">말씀 묶음 관리</button>
+  <button id="topMenuSettings">설정</button>
+</div>
+
+<div id="groupModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="groupModalTitle">
+  <div class="modal-sheet group-sheet">
+    <div class="modal-head compact-head"><button id="groupCancel" class="text-btn">취소</button><strong id="groupModalTitle">말씀 묶음 추가</strong><button id="groupSaveBtn" class="text-btn strong">저장</button></div>
+    <div class="group-form">
+      <label class="group-field"><span>본문 말씀</span><input id="groupRangeInput" type="text" inputmode="text" autocomplete="off" spellcheck="false" /></label>
+      <label class="group-field"><span>말씀 제목</span><input id="groupTitleInput" type="text" autocomplete="off" /></label>
+      <div class="group-field color-field"><span>색상</span><div class="color-picker-row"><span id="groupColorPreview" class="group-color-preview"></span><input id="groupHueRange" class="hue-range" type="range" min="0" max="359" step="1" aria-label="색상 스펙트럼"/><input id="groupColorInput" class="group-color-input" type="color" aria-label="정밀 색상 선택" /></div><div id="recentGroupColors" class="recent-colors"></div></div>
+      <p class="group-help">같은 구절에 여러 묶음을 만들어도 됩니다. 겹치는 구간은 색상별 세로선으로 나란히 표시됩니다.</p>
+      <button id="deleteGroupBtn" class="danger-outline hidden" type="button">이 묶음 삭제</button>
+    </div>
+  </div>
+</div>
+
+<div id="groupManagerModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="말씀 묶음 관리">
+  <div class="modal-sheet group-manager-sheet">
+    <div class="modal-head compact-head"><button id="groupManagerClose" class="text-btn">닫기</button><strong>말씀 묶음 관리</strong><button id="groupManagerAdd" class="text-btn strong">추가</button></div>
+    <div id="groupManagerList" class="group-manager-list"></div>
+  </div>
+</div>
+
+<div id="handwritingModal" class="handwriting-modal hidden" role="dialog" aria-modal="true" aria-label="손필기 편집">
+  <div class="handwriting-shell">
+    <header class="handwriting-topbar">
+      <button id="hwBackBtn" class="hw-back-btn" type="button" aria-label="본문으로 돌아가기"><span class="hw-ico" data-icon="back"></span><span>본문</span></button>
+      <div class="hw-title"><strong id="hwRefLabel" class="hw-ref-label">창 1:1</strong><span id="hwSaveState" class="hw-save-state" aria-live="polite">자동 저장</span></div>
+      <div class="hw-topbar-actions">
+        <button id="hwUndoBtn" type="button" class="hw-top-icon hw-history-btn" aria-label="실행 취소" title="실행 취소"><span class="hw-ico" data-icon="undo"></span></button>
+        <button id="hwRedoBtn" type="button" class="hw-top-icon hw-history-btn" aria-label="다시 실행" title="다시 실행"><span class="hw-ico" data-icon="redo"></span></button>
+        <button id="hwNavLockBtn" class="hw-lock-btn hw-top-icon locked" type="button" aria-label="이동 잠금 해제" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
+        </button>
+        <button id="hwReadOnly" type="button" class="hw-top-icon" aria-pressed="false" aria-label="읽기 전용" title="읽기 전용"><span class="hw-ico" data-icon="book"></span></button>
+        <button id="hwEditorMenuBtn" type="button" class="hw-top-icon" aria-haspopup="menu" aria-label="편집기 메뉴" title="더보기"><span class="hw-ico" data-icon="more"></span></button>
+      </div>
+    </header>
+    <section class="hw-verse-context" aria-label="현재 구절">
+      <button id="hwVerseToggle" class="hw-verse-toggle" type="button" aria-expanded="false" aria-label="구절 전체 보기">
+        <span id="hwVerseAddress" class="hw-verse-address">창 1:1</span>
+        <span id="hwVerseText" class="hw-verse-text"></span>
+      </button>
+    </section>
+    <section class="hw-tools" aria-label="손필기 도구">
+      <div class="hw-toolbar">
+        <div class="hw-tool-row hw-tool-types" role="toolbar" aria-label="도구">
+          <button type="button" class="hw-tool-btn active" data-hw-tool="pen" aria-label="펜"><span class="hw-ico" data-icon="pen"></span><span class="hw-tool-label">펜</span></button>
+          <button type="button" class="hw-tool-btn" data-hw-tool="highlighter" aria-label="형광펜"><span class="hw-ico" data-icon="highlighter"></span><span class="hw-tool-label">형광펜</span></button>
+          <button type="button" class="hw-tool-btn" data-hw-tool="eraser" aria-label="지우개"><span class="hw-ico" data-icon="eraser"></span><span class="hw-tool-label">지우개</span></button>
+          <button type="button" class="hw-tool-btn" data-hw-tool="lasso" aria-label="선택"><span class="hw-ico" data-icon="lasso"></span><span class="hw-tool-label">선택</span></button>
+          <button type="button" class="hw-tool-btn" data-hw-tool="shape" aria-label="도형"><span class="hw-ico" data-icon="shapes"></span><span class="hw-tool-label">도형</span></button>
+          <button type="button" class="hw-tool-btn" data-hw-tool="insert" aria-label="삽입" aria-haspopup="menu"><span class="hw-ico" data-icon="plus"></span><span class="hw-tool-label">삽입</span></button>
+        </div>
+      </div>
+      <div class="hw-tool-row hw-tool-options" data-mode="pen">
+        <div class="hw-opt hw-opt-ink">
+          <div class="hw-color-toolbar">
+            <div id="hwColorChoices" class="hw-color-choices" aria-label="빠른 펜 색상"></div>
+            <button id="hwPaletteBtn" class="hw-palette-btn" type="button" aria-label="전체 색상 팔레트" aria-expanded="false"><span class="hw-palette-icon" aria-hidden="true"></span></button>
+            <label class="hw-custom-color-wrap hw-custom-inline" aria-label="사용자 지정 색상"><input id="hwCustomColor" type="color" value="#222222" /></label>
+            <button id="hwEyedropBtn" class="hw-mini-btn" type="button" data-hw-tool="eyedrop" aria-label="스포이드로 색 가져오기" title="스포이드"><span class="hw-ico" data-icon="eyedrop"></span></button>
+            <div id="hwPalette" class="hw-palette hidden" role="dialog" aria-label="색상 팔레트"></div>
+          </div>
+        </div>
+        <div class="hw-opt hw-opt-eraser" role="group" aria-label="지우개 종류">
+          <div class="hw-seg">
+            <button type="button" class="hw-eraser-mode-btn active" data-eraser-mode="stroke">획 지우개</button>
+            <button type="button" class="hw-eraser-mode-btn" data-eraser-mode="area">영역 지우개</button>
+          </div>
+          <button id="hwEraseFilterBtn" type="button" class="hw-chip" aria-label="지우개 대상 선택"><span class="hw-ico" data-icon="filter"></span><span>대상</span></button>
+          <button id="hwClearPage" type="button" class="hw-chip danger"><span class="hw-ico" data-icon="trash"></span><span>전체 삭제</span></button>
+        </div>
+        <div class="hw-opt hw-opt-lasso">
+          <span class="hw-opt-hint">둘러싸거나 눌러서 선택</span>
+          <button id="hwSelectFilterBtn" type="button" class="hw-chip" aria-label="선택 대상 고르기"><span class="hw-ico" data-icon="filter"></span><span>대상</span></button>
+          <button id="hwPasteBtn" type="button" class="hw-chip"><span class="hw-ico" data-icon="paste"></span><span>붙여넣기</span></button>
+        </div>
+        <div class="hw-opt hw-opt-shape">
+          <div id="hwShapeGrid" class="hw-shape-grid" role="radiogroup" aria-label="도형 모양"></div>
+          <button id="hwShapeRatio" type="button" class="hw-chip" aria-pressed="false" title="정비율로 그리기"><span class="hw-ico" data-icon="ratio"></span><span>정비율</span></button>
+        </div>
+        <div id="hwWidthControl" class="hw-width-control">
+          <button id="hwWidthToggle" type="button" class="hw-width-toggle" aria-label="굵기 조절" aria-expanded="false"><span id="hwWidthSample" class="hw-width-sample" aria-hidden="true"></span><span id="hwWidthValue" class="hw-width-value">1.5</span></button>
+          <div class="hw-width-pop">
+            <span id="hwWidthLabel" class="hw-width-label">굵기</span>
+            <input id="hwWidthRange" type="range" min="0.5" max="12" step="0.1" aria-label="굵기" />
+            <label class="hw-width-number"><input id="hwWidthInput" type="number" min="0.5" max="12" step="0.1" inputmode="decimal" aria-label="굵기 숫자 입력" /><span>pt</span></label>
+          </div>
+        </div>
+        <button id="hwInkOptionsBtn" type="button" class="hw-mini-btn hw-ink-btn" aria-label="펜 설정" aria-expanded="false" title="펜 설정"><span class="hw-ico" data-icon="sliders"></span></button>
+      </div>
+      <div id="hwInkOptions" class="hidden hw-ink-options" role="dialog" aria-label="펜 설정">
+        <div class="hw-sheet-head"><strong id="hwInkTitle">펜 설정</strong><button id="hwInkClose" type="button" class="hw-mini-btn" aria-label="펜 설정 닫기"><span class="hw-ico" data-icon="close"></span></button></div>
+        <div id="hwPenKinds" class="hw-pen-kinds" role="radiogroup" aria-label="펜 종류"></div>
+        <div id="hwInkPreview" class="hw-ink-preview" aria-hidden="true"></div>
+        <div class="hw-favs-wrap"><div class="hw-sheet-label">즐겨찾는 펜</div><div class="hw-favs"><span><button id="hwFavLoad0" type="button" class="hw-fav">펜 1</button><button id="hwFavSave0" type="button" class="hw-fav-save">저장</button></span><span><button id="hwFavLoad1" type="button" class="hw-fav">펜 2</button><button id="hwFavSave1" type="button" class="hw-fav-save">저장</button></span><span><button id="hwFavLoad2" type="button" class="hw-fav">펜 3</button><button id="hwFavSave2" type="button" class="hw-fav-save">저장</button></span></div></div>
+        <details class="hw-advanced"><summary>세부 설정</summary>
+          <div class="hw-adv-grid">
+            <label class="hw-adv-row"><span>필압 민감도</span><input id="hwInk_pressure" type="range" min="0" max="100" step="1"><output id="hwInkOut_pressure"></output></label>
+            <label class="hw-adv-row"><span>획 보정</span><input id="hwInk_smooth" type="range" min="0" max="100" step="1"><output id="hwInkOut_smooth"></output></label>
+            <label class="hw-adv-row"><span>펜촉 각도</span><input id="hwInk_angle" type="range" min="0" max="180" step="1"><output id="hwInkOut_angle"></output></label>
+            <label class="hw-adv-row"><span>불투명도</span><input id="hwInk_opacity" type="range" min="10" max="100" step="1"><output id="hwInkOut_opacity"></output></label>
+            <label class="hw-switch-row"><span>획 끝 가늘게</span><input id="hwInk_taper" type="checkbox" class="hw-switch"></label>
+            <label class="hw-switch-row"><span>도형 자동 보정 (그린 뒤 잠시 멈추기)</span><input id="hwInk_shape" type="checkbox" class="hw-switch"></label>
+          </div>
+          <div id="hwInkDiag" class="hw-ink-diag">펜을 대면 입력 정보가 표시됩니다</div>
+        </details>
+        <label class="hw-switch-row"><span>손가락으로 쓰기</span><input id="hwInk_finger" type="checkbox" class="hw-switch"></label>
+      </div>
+      <div id="hwLassoControls" class="hidden hw-lasso-controls"><button id="hwLassoSmaller" type="button">축소</button><button id="hwLassoLarger" type="button">확대</button><button id="hwLassoDelete" type="button">삭제</button></div>
+    </section>
+    <div id="hwCanvasViewport" class="hw-canvas-viewport">
+      <canvas id="hwCanvas" aria-label="손필기 캔버스"></canvas>
+    </div>
+    <div id="hwGestureHint" class="hw-gesture-hint" aria-live="polite">펜으로 쓰기 · 두 손가락으로 이동/확대</div>
+    <div id="hwPenBadge" class="hw-pen-badge hidden" aria-live="polite"><span class="hw-ico" data-icon="eraser"></span>S펜 버튼 지우개</div>
+    <footer class="hw-bottombar">
+      <section class="hw-page-controls" aria-label="손필기 페이지">
+        <button id="hwPrevPageBtn" type="button" aria-label="이전 페이지"><span class="hw-ico" data-icon="chevL"></span></button>
+        <span id="hwPageLabel">1 / 1</span>
+        <button id="hwNextPageBtn" type="button" aria-label="다음 페이지"><span class="hw-ico" data-icon="chevR"></span></button>
+        <button id="hwAddPageBtn" type="button" class="hw-add-page-btn" aria-label="페이지 추가"><span class="hw-ico" data-icon="plus"></span><span>페이지</span></button>
+      </section>
+      <section class="hw-reference-editor" aria-label="참조 구절">
+        <div id="hwEditRefs" class="hw-edit-refs"></div>
+        <button id="hwAddRefOpen" type="button" class="hw-add-ref-open" aria-label="참조 구절 추가"><span class="hw-ico" data-icon="link"></span><span>참조</span></button>
+        <div id="hwRefSheet" class="hw-ref-sheet hidden" role="dialog" aria-label="참조 구절 추가">
+          <div class="hw-reference-row">
+            <select id="hwRefBook" aria-label="참조 책"></select>
+            <select id="hwRefChapter" aria-label="참조 장"></select>
+            <select id="hwRefVerse" aria-label="참조 절"></select>
+            <button id="hwAddRefBtn" type="button" class="hw-add-ref-btn">추가</button>
+          </div>
+        </div>
+      </section>
+    </footer>
+    <div id="hwDiagPanel" class="hw-diag-panel hidden" aria-live="off">
+      <div class="hw-diag-head"><strong>S펜 입력 진단</strong><button id="hwDiagCopy" type="button">복사</button><button id="hwDiagClear" type="button">지우기</button><button id="hwDiagClose" type="button">닫기</button></div>
+      <pre id="hwDiagLive" class="hw-diag-live"></pre>
+      <pre id="hwDiagLog" class="hw-diag-log"></pre>
+    </div>
+  </div>
+</div>
+
+<div id="noteMenu" class="popover hidden">
+  <button id="deleteNoteBtn">삭제</button>
+</div>
+
+<div id="snackbar" class="snackbar hidden"><span id="snackbarText"></span><button id="snackbarAction"></button></div>
+
+<div id="blocking" class="blocking hidden">
+  <div class="blocking-card">
+    <div class="spinner"></div>
+    <strong id="blockingTitle">성경 본문 준비 중</strong>
+    <div id="blockingText" class="blocking-text"></div>
+  </div>
+</div>
+
+<script src="bible-data.js"></script>
+<div id="hwFloat" class="hw-floating hidden" role="toolbar" aria-label="선택 편집 메뉴"></div>
+<div id="hwPopover" class="hw-popover hidden" role="menu"></div>
+<div id="hwToast" class="hw-toast hidden" role="status" aria-live="polite"><span id="hwToastText"></span><button id="hwToastAction" type="button"></button></div>
+<div id="hwObjectDialog" class="hw-object-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="hwObjectTitle"><div class="hw-object-panel"><header><strong id="hwObjectTitle"></strong><button id="hwObjectClose" type="button" class="hw-close-btn" aria-label="닫기"><span class="hw-ico" data-icon="close"></span></button></header><div id="hwObjectFields"></div></div></div>
+<div id="hwRefPreview" class="hw-object-overlay hw-ref-preview-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="hwRefPreviewTitle"><div class="hw-object-panel"><header><strong id="hwRefPreviewTitle"></strong><button id="hwRefPreviewClose" type="button" class="hw-close-btn" aria-label="닫기"><span class="hw-ico" data-icon="close"></span></button></header><div id="hwRefPreviewText"></div><div class="hw-dialog-actions"><button id="hwRefPreviewCopy" type="button" class="hw-btn">구절 복사</button><button id="hwRefPreviewGo" type="button" class="hw-btn primary">본문으로 이동</button></div></div></div>
+<input id="hwImageFile" type="file" accept="image/*" hidden>
+<script src="app.js"></script>
+<script src="objects.js"></script>
+<script src="editor-ui.js"></script>
+<script src="web-init.js"></script>
+</body>
+</html>
