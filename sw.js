@@ -1,7 +1,7 @@
 /* 성경노트 웹앱 서비스 워커: 앱 파일을 기기에 보관해 인터넷 없이도 열리게 한다.
    필기 데이터(IndexedDB)는 건드리지 않는다. 이 파일은 build_web.py가 버전과 파일 목록을 채워 만든다. */
 'use strict';
-const VERSION='80fa7c99870b9743';
+const VERSION='5b11ebd48c303c0d';
 const CACHE='biblenote-'+VERSION;
 const FILES=["./index.html", "./styles.css", "./bible-data.js", "./app.js", "./objects.js", "./editor-ui.js", "./manifest.webmanifest", "./web.css", "./web-init.js", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});

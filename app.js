@@ -1018,9 +1018,9 @@ function toggleChapterPanels(){
   });
 }
 function showTopMenu(anchor){
-  const p=$('#topMenu');if(!p)return;updateChapterPanelMenuItem();const r=anchor.getBoundingClientRect();p.style.top=(r.bottom+5)+'px';p.style.right=Math.max(8,window.innerWidth-r.right)+'px';p.classList.remove('hidden');
+  const p=$('#topMenu');if(!p)return;updateChapterPanelMenuItem();const r=anchor.getBoundingClientRect();p.style.top=(r.bottom+5)+'px';p.style.right=Math.max(8,window.innerWidth-r.right)+'px';p.classList.remove('hidden');$('#settingsBtn')?.setAttribute('aria-expanded','true');
 }
-function hideTopMenu(){$('#topMenu')?.classList.add('hidden')}
+function hideTopMenu(){$('#topMenu')?.classList.add('hidden');$('#settingsBtn')?.setAttribute('aria-expanded','false')}
 function openGroupEditor(id=null){
   hideTopMenu();editingGroupId=id||null;const modal=$('#groupModal');if(!modal)return;
   const g=id?passageGroups.find(x=>x.id===id):null;const loc=visibleLocation||current;
@@ -1401,7 +1401,7 @@ async function closeHandwritingEditor(){
   const art=document.querySelector(`#verse-${cssEscape(loc.book)}-${loc.chapter}-${loc.verse}`),summary=art?.querySelector('.summary-row');if(art&&summary&&handwritingNoteHasInk(note)&&(returnState?.panelWasOpen||returnState?.showAfter)){toggleVersePanel(art,summary,true);const panel=art.querySelector('.verse-panel');if(panel)refreshPanel(panel,loc.book,loc.chapter,loc.verse)}else{const panel=art?.querySelector('.verse-panel');if(panel&&!panel.classList.contains('hidden'))refreshPanel(panel,loc.book,loc.chapter,loc.verse)}
   requestAnimationFrame(()=>{if(returnState)window.scrollTo({top:returnState.scrollY,left:0,behavior:'auto'});handwritingReturnState=null;syncVisibleLocation()});
 }
-window.handleAndroidBack=function(){if(handwritingEditor){closeHandwritingEditor();return true}return false};
+window.handleAndroidBack=function(){if(handwritingEditor){closeHandwritingEditor();return true}if(!$('#topMenu')?.classList.contains('hidden')){hideTopMenu();return true}return false};
 function bindHandwritingEvents(){
   $('#hwBackBtn').onclick=closeHandwritingEditor;$('#hwNavLockBtn').onclick=toggleHwNavLock;$$('.hw-tool-btn').forEach(b=>b.onclick=e=>{e.stopPropagation();setHwTool(b.dataset.hwTool)});$('#hwUndoBtn').onclick=undoHw;$('#hwRedoBtn').onclick=redoHw;
   const widthChange=e=>setHwWidthPt(e.target.value);$('#hwWidthRange').oninput=widthChange;$('#hwWidthInput').oninput=widthChange;$('#hwWidthInput').onchange=widthChange;
@@ -1443,7 +1443,7 @@ function bindEvents(){
   const goDirect=()=>{const input=$('#pickerRefInput');const r=parseNavRef(input.value);if(!r){input.setCustomValidity('장절을 확인해 주세요.');input.reportValidity();setTimeout(()=>input.setCustomValidity(''),1200);return}input.value=canonicalRef(r);closePicker();navigateTo(r.book,r.chapter,r.verse,{track:true})};
   $('#pickerRefGo').onclick=goDirect;$('#pickerRefInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();goDirect()}});
   $('#prevHistoryBtn').onclick=()=>goJumpHistory(-1);$('#nextHistoryBtn').onclick=()=>goJumpHistory(1);$('#footerSearchBtn').onclick=showSearch;
-  $('#settingsBtn').onclick=e=>{e.stopPropagation();showTopMenu(e.currentTarget)};
+  $('#settingsBtn').onclick=e=>{e.stopPropagation();if($('#topMenu')?.classList.contains('hidden'))showTopMenu(e.currentTarget);else hideTopMenu()};
   $('#backBtn').onclick=()=>{if(history.length>1)history.back();else if(currentView!=='reader')setView('reader',false)};
   window.addEventListener('popstate',e=>{const st=e.state;if(st?.view){current=st.current||current;visibleLocation=st.visibleLocation||current;setView(st.view,false);if(st.view==='reader'){const ro={...(st.renderOpts||{}),targetVerse:(st.renderOpts&&st.renderOpts.targetVerse)||current.verse};if(Number.isFinite(st.scrollY))ro.restoreScrollY=st.scrollY;renderChapter(ro)}}else{setView('reader',false);renderChapter({targetVerse:current.verse})}});
   $('#searchInput').addEventListener('input',doSearchDebounced);$$('.seg').forEach(b=>b.onclick=()=>{$$('.seg').forEach(x=>x.classList.remove('active'));b.classList.add('active');searchScope=b.dataset.scope;doSearch()});
